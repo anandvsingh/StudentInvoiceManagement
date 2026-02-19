@@ -259,8 +259,9 @@ def _draw_fee_table(
 
 
 def _draw_payment_mode(c: Canvas, invoice: Invoice, left: float, y: float) -> float:
-    """Draw the payment mode section with checkboxes."""
+    """Draw the payment mode section with drawn checkbox rectangles."""
     fs = 7
+    box_size = 6
     c.setFont("Helvetica-Bold", fs)
     c.drawString(left, y, "PAYMENT MODE:")
     x = left + 30 * mm
@@ -268,9 +269,24 @@ def _draw_payment_mode(c: Canvas, invoice: Invoice, left: float, y: float) -> fl
 
     modes = ["Cash", "Cheque", "Card", "Direct to Bank"]
     for mode in modes:
-        checked = (invoice.payment_mode or "").lower() == mode.lower()
-        symbol = "☑" if checked else "☐"
-        c.drawString(x, y, f"{symbol} {mode}")
+        checked = (invoice.payment_mode or "").lower().startswith(mode.lower())
+
+        # Draw checkbox box
+        box_y = y - 1  # slight offset to align with text baseline
+        c.setLineWidth(0.6)
+        c.rect(x, box_y, box_size, box_size, stroke=1, fill=0)
+
+        if checked:
+            # Draw a bold tick / checkmark inside the box
+            c.setLineWidth(1.2)
+            c.line(x + 1, box_y + box_size * 0.45,
+                   x + box_size * 0.38, box_y + 1)
+            c.line(x + box_size * 0.38, box_y + 1,
+                   x + box_size - 1, box_y + box_size - 1)
+            c.setLineWidth(0.6)
+
+        # Draw label text after the box
+        c.drawString(x + box_size + 2, y, mode)
         x += 28 * mm
 
     y -= 10
