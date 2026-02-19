@@ -47,7 +47,10 @@ def main() -> None:
         app.setApplicationVersion("1.0.0")
 
         # Load QSS stylesheet
-        qss_path = os.path.join(os.path.dirname(__file__), "src", "ui", "style.qss")
+        if getattr(sys, "frozen", False):
+            qss_path = os.path.join(sys._MEIPASS, "src", "ui", "style.qss")
+        else:
+            qss_path = os.path.join(os.path.dirname(__file__), "src", "ui", "style.qss")
         if os.path.isfile(qss_path):
             with open(qss_path, "r", encoding="utf-8") as f:
                 app.setStyleSheet(f.read())
