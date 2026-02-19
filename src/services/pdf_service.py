@@ -138,56 +138,37 @@ def _draw_invoice_half(
 def _draw_header(
     c: Canvas, invoice: Invoice, left: float, right: float, y: float, copy_label: str
 ) -> float:
-    """Draw logo, institute name/address, QR, and copy label."""
+    """Draw the institute banner image across the full width, plus copy label."""
     logo_path = settings.LOGO_PATH
-    qr_path = settings.QR_IMAGE_PATH
-    logo_w = 22 * mm
-    logo_h = 18 * mm
-    qr_size = 18 * mm
 
     # Copy label (small, right-aligned)
     c.setFont("Helvetica-Bold", 7)
-    c.drawRightString(right, y, f"★ {copy_label} ★")
+    c.drawRightString(right, y, f"* {copy_label} *")
     y -= 3 * mm
 
-    # Logo (left side)
-    img_y = y - logo_h
+    banner_w = right - left  # full inner width
+    # Target banner height — proportional, capped to keep room for content
+    banner_h = 28 * mm
+
+    img_y = y - banner_h
     if Path(logo_path).exists():
         try:
-            c.drawImage(logo_path, left, img_y, width=logo_w, height=logo_h, preserveAspectRatio=True, mask="auto")
+            c.drawImage(
+                logo_path, left, img_y,
+                width=banner_w, height=banner_h,
+                preserveAspectRatio=True, anchor="c", mask="auto",
+            )
         except Exception:
-            logger.warning("Could not draw logo", extra={"logo_path": logo_path})
-    
-    # QR (right side)
-    if Path(qr_path).exists():
-        try:
-            c.drawImage(qr_path, right - qr_size, img_y, width=qr_size, height=qr_size, preserveAspectRatio=True, mask="auto")
-        except Exception:
-            logger.warning("Could not draw QR image", extra={"qr_path": qr_path})
-
-    # Institute name and address (centre)
-    text_x = left + logo_w + 4 * mm
-    text_right = right - qr_size - 4 * mm
-    text_cx = (text_x + text_right) / 2
-    ty = y - 2 * mm
-
-    c.setFont("Helvetica-Bold", 10)
-    c.drawCentredString(text_cx, ty, settings.INSTITUTE_NAME)
-    ty -= 10
-
-    c.setFont("Helvetica", 6)
-    # Registered & Corporate Office line
-    c.drawCentredString(text_cx, ty, f"Registered & Corporate Office: {settings.INSTITUTE_ADDRESS}")
-    ty -= 8
-    c.drawCentredString(text_cx, ty, f"Ph.: {settings.INSTITUTE_PHONE} | Website: {settings.INSTITUTE_WEBSITE}")
-    ty -= 8
-    c.drawCentredString(text_cx, ty, f"GSTIN: {settings.INSTITUTE_GSTIN} | Client Code: {settings.INSTITUTE_CLIENT_CODE}")
-    ty -= 8
-
-    # Academic Session header
-    c.setFont("Helvetica-Bold", 8)
-    session_text = f"Academic Session {invoice.academic_session or ''}"
-    c.drawCentredString(text_cx, ty, session_text)
+            logger.warning("Could not draw banner image", extra={"logo_path": logo_path})
+            # Fallback: draw institute name as text
+            c.setFont("Helvetica-Bold", 12)
+            c.drawCentredString((left + right) / 2, y - 10 * mm, settings.INSTITUTE_NAME)
+    else:
+        # No image — draw text fallback
+        c.setFont("Helvetica-Bold", 12)
+        c.drawCentredString((left + right) / 2, y - 10 * mm, settings.INSTITUTE_NAME)
+        c.setFont("Helvetica", 7)
+        c.drawCentredString((left + right) / 2, y - 16 * mm, settings.INSTITUTE_ADDRESS)
 
     return img_y - 2 * mm
 
