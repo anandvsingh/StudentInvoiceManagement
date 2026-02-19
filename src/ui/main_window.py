@@ -19,7 +19,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self) -> None:
         super().__init__()
-        self.setWindowTitle("Student Invoice Management System")
+        self.setWindowTitle("AEPL Student Invoice Management System")
         self.setMinimumSize(1024, 700)
 
         self._current_user: User | None = None

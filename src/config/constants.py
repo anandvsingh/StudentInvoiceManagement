@@ -14,7 +14,7 @@ INVOICE_PREFIX = "INV"
 REFUND_PREFIX = "REF"
 
 # App metadata (used in logs and window titles)
-APP_NAME = "StudentInvoiceManager"
+APP_NAME = "AEPL Student Invoice Management System"
 APP_VERSION = "1.0.0"
 
 # Password policy

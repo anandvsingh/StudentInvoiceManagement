@@ -43,7 +43,7 @@ def main() -> None:
         from src.ui.main_window import MainWindow
 
         app = QApplication(sys.argv)
-        app.setApplicationName("Student Invoice Manager")
+        app.setApplicationName("AEPL Student Invoice Management System")
         app.setApplicationVersion("1.0.0")
 
         # Load QSS stylesheet
