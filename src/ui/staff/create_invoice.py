@@ -13,6 +13,7 @@ from datetime import date
 from PySide6.QtCore import QDate, Qt
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
+    QCheckBox,
     QComboBox,
     QDateEdit,
     QFormLayout,
@@ -109,6 +110,12 @@ class CreateInvoiceWidget(QWidget):
         fee_btn_row.addWidget(add_fee_btn)
         fee_btn_row.addWidget(remove_fee_btn)
         fee_btn_row.addStretch()
+
+        self._apply_gst_cb = QCheckBox(f"Apply GST ({GST_RATE}%)")
+        self._apply_gst_cb.setChecked(True)
+        self._apply_gst_cb.stateChanged.connect(self._recalc_fee_row)
+        fee_btn_row.addWidget(self._apply_gst_cb)
+
         fee_layout.addLayout(fee_btn_row)
 
         self._fee_table = QTableWidget(0, 4)
@@ -229,6 +236,7 @@ class CreateInvoiceWidget(QWidget):
 
     def _recalc_fee_row(self) -> None:
         """Recalculate GST and total for each fee row, then update summary."""
+        apply_gst = self._apply_gst_cb.isChecked()
         for row in range(self._fee_table.rowCount()):
             fee_widget = self._fee_table.cellWidget(row, 1)
             gst_widget = self._fee_table.cellWidget(row, 2)
@@ -241,7 +249,7 @@ class CreateInvoiceWidget(QWidget):
             except ValueError:
                 fee = 0.0
 
-            gst = round(fee * GST_RATE / 100, 2)
+            gst = round(fee * GST_RATE / 100, 2) if apply_gst else 0.0
             total = round(fee + gst, 2)
 
             gst_widget.setText(f"{gst:,.2f}")
@@ -250,6 +258,7 @@ class CreateInvoiceWidget(QWidget):
         self._update_fee_summary()
 
     def _update_fee_summary(self) -> None:
+        apply_gst = self._apply_gst_cb.isChecked()
         total_fee = 0.0
         total_gst = 0.0
         for row in range(self._fee_table.rowCount()):
@@ -260,14 +269,15 @@ class CreateInvoiceWidget(QWidget):
                 fee = float(fee_widget.text())
             except (ValueError, AttributeError):
                 fee = 0.0
-            gst = round(fee * GST_RATE / 100, 2)
+            gst = round(fee * GST_RATE / 100, 2) if apply_gst else 0.0
             total_fee += fee
             total_gst += gst
 
         grand = round(total_fee + total_gst, 2)
+        gst_label = f"GST ({GST_RATE}%)" if apply_gst else "GST (N/A)"
         self._fee_summary.setText(
             f"Total Fee: {format_currency(total_fee)}  |  "
-            f"GST ({GST_RATE}%): {format_currency(total_gst)}  |  "
+            f"{gst_label}: {format_currency(total_gst)}  |  "
             f"Grand Total: {format_currency(grand)}"
         )
 
@@ -369,6 +379,7 @@ class CreateInvoiceWidget(QWidget):
                 fee_items=fee_items,
                 installments=installments or None,
                 user_id=self._user.id,
+                apply_gst=self._apply_gst_cb.isChecked(),
             )
         except Exception as exc:
             logger.exception("Failed to create invoice")
@@ -420,6 +431,7 @@ class CreateInvoiceWidget(QWidget):
         self._class_start_date.setDate(QDate.currentDate())
 
         # Reset fee table to one empty row
+        self._apply_gst_cb.setChecked(True)
         self._fee_table.setRowCount(0)
         self._add_fee_row()
         self._update_fee_summary()

@@ -46,6 +46,7 @@ def create_invoice(
     fee_items: list[dict[str, Any]],
     installments: list[dict[str, Any]] | None = None,
     user_id: int | None = None,
+    apply_gst: bool = True,
 ) -> Invoice:
     """Create a new invoice with fee items and optional installments.
 
@@ -55,11 +56,13 @@ def create_invoice(
         Top-level invoice fields (student_name, father_name, center, payment_mode, …).
     fee_items : list[dict]
         Each dict: {"description": str, "fee_amount": float}.
-        GST and totals are computed automatically.
+        GST and totals are computed automatically when *apply_gst* is True.
     installments : list[dict] | None
         Each dict: {"description": str, "due_amount": float, "due_date": date}.
     user_id : int | None
         ID of the staff user creating the invoice.
+    apply_gst : bool
+        If False, GST will be set to 0 for all fee items.
 
     Returns
     -------
@@ -72,9 +75,11 @@ def create_invoice(
     total_gst = 0.0
     orm_fee_items: list[InvoiceFeeItem] = []
 
+    gst_rate_applied = GST_RATE if apply_gst else 0.0
+
     for item in fee_items:
         fee = float(item["fee_amount"])
-        gst = round(fee * GST_RATE / 100, 2)
+        gst = round(fee * gst_rate_applied / 100, 2)
         total = round(fee + gst, 2)
         total_fee += fee
         total_gst += gst
@@ -115,7 +120,7 @@ def create_invoice(
             class_start_date=data.get("class_start_date"),
             course_code=data.get("course_code"),
             total_fee=round(total_fee, 2),
-            gst_rate=GST_RATE,
+            gst_rate=gst_rate_applied,
             gst_amount=round(total_gst, 2),
             total_amount=total_amount,
             payment_mode=data.get("payment_mode"),
